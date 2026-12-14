@@ -1,0 +1,103 @@
+# Figure S1: cycle 500, pass 021, L2 version D.
+# User-supplied event times are interpreted as UTC.
+# Paths are relative to this file or absolute. SWOT must match exactly one file.
+[inputs]
+swot = "/data/SWOT/raw/SWOT_L2_LR_SSH_Unsmoothed_{cycle}_{satpass}_*_PGD0_01.nc"
+bathymetry = "/data/Bathymetry/GA_WEL_NWS_250m_DEM.nc"
+# expert = "/path/to/Expert.nc" # required only for legacy version = "L2"
+
+[swot]
+version = "L2_versionD" # alternatives: L2 or L3
+cycle = "500" # selects the input granule and figure annotation
+satpass = "021" # selects the input granule
+region = "browsebasin" # descriptive metadata
+group = "left"
+area = [122.5, -14.4, 123.2, -13.55]
+latitude_padding = 0.05 # L2 only; L3 retains strict area bounds
+ssh_variable = "ssha_karin_2" # preserves cell 3, including legacy L2's choice
+sigma_variable = "sig0_karin_2"
+l3_ssh_variable = "ssha_unfiltered"
+l3_sigma_variable = "sigma0"
+time_column = 10 # version D: first time selected along this original swath column
+time_index = [100, 100] # L2/L3: time index AFTER subsetting
+
+[window]
+half_width_hours = 6.0 # default: observation time ±6 hours, cell 6
+# Supply both start/end to override the default. Naive times mean UTC.
+start = "2023-04-24T08:00:00Z"
+end = "2023-04-24T22:30:00Z"
+swot_time = "2023-04-24T11:00:00Z"
+
+[filter]
+period = 14400.0 # four-hour high-pass period [s]
+dt = 60.0 # assumed sampling interval [s], no resampling
+order = 8
+nsmooth = 5 # depth-only w boxcar; NaNs and edges zero-filled
+
+[spatial_filter]
+enabled = false # cell 11's active default; enable with uv sync --extra gp
+samples = 5000 # sampled with replacement using the SSHA non-NaN mask
+amplitude = 0.05
+length_scale = 5.0 # degrees, not metres
+noise = 0.05
+chunksize = 1000 # must divide samples
+# seed = 42 # optional reproducible sampling; omitted preserves random sampling
+
+[plot]
+figsize = [11, 6]
+xlims = [122.8, 123.1]
+ylims = [-14.3, -14.00] # Around the moorings (small)
+ssha_limits = [-0.25, 0.25]
+sigma_limits = [10,30]
+sigma_offset = 0.0 # cell 12 sigma_mu, shifts color limits only
+bathy_contours = [100, 200, 300, 400, 500]
+fine_contours = 1
+eta_limits = [-0.15, 0.15]
+depth_limits = [-310, 0]
+w_limits = [-0.1, 0.1]
+temperature_variable = "Temperature"
+temperature_levels = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+site_order = ["W310", "N280", "S245"]
+projection_center = [123.0, -14.0]
+sigma_position = [0.22, 0.53, 0.33, 0.37]
+annotation_position = [122.52, -14.37]
+locator = false # set true to show the globe inset
+locator_position = [0.1, 0.65, 0.25, 0.25]
+coastlines = true # Cartopy may download Natural Earth assets; set false offline
+coastline_resolution = "50m"
+
+[sites.W310]
+# Downward arrows at the panel top; timestamps must match this event.
+arrow_times = [] # set event-specific UTC times to add arrows
+eta = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_W310_v3.nc"
+velocity = "/data/SWOT_Cruise/GRL_archive/UV/[BB23]_[BB23_REC]_[W310]_[multi(2)_nominal_instrument_height_asb]_[multi(2)_instrument_model]_[multi(2)_instrument_serial_number]_[no_outfile_append].nc"
+temperature = "/data/SWOT_Cruise/GRL_archive/TS/BB23_W310_stacked_TSP.nc"
+longitude = 122.8370658081835
+latitude = -14.13718816307405
+color = "#1f77b4"
+offset = 0.05
+
+[sites.N280]
+arrow_times = [] # set event-specific UTC times to add arrows
+eta = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_N280_v8.nc"
+velocity = "/data/SWOT_Cruise/GRL_archive/UV/[BB23]_[BB23_REC]_[N280]_[5]_[Longranger]_[24613]_[no_outfile_append].nc"
+temperature = "/data/SWOT_Cruise/GRL_archive/TS/BB23_N280_stacked_TSP.nc"
+longitude = 123.02928797854348
+latitude = -14.052341197573492
+color = "#d62728"
+offset = 0.0
+
+[sites.S245]
+arrow_times = [] # set event-specific UTC times to add arrows
+eta = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_S245_v3.nc"
+velocity = "/data/SWOT_Cruise/GRL_archive/UV/[BB23]_[BB23_REC]_[S245]_[5]_[Quartermaster]_[11795]_[no_outfile_append].nc"
+temperature = "/data/SWOT_Cruise/GRL_archive/TS/BB23_S245_stacked_TSP.nc"
+longitude = 123.03041737634493
+latitude = -14.230653066337094
+color = "#ff7f0e"
+offset = -0.05
+
+[output]
+directory = "../FIGURES/revision1" # relative to this TOML file
+dpi = 150
+show = false

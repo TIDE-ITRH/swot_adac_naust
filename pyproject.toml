@@ -1,0 +1,30 @@
+[project]
+name = "swot-adac-naust-scripts"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy", "scipy", "xarray", "matplotlib", "netCDF4", "cartopy", "cmocean",
+    "sfoda @ git+https://github.com/mrayson/sfoda.git@f9299724c5435d85bda5132b782f81e5e143921a",
+]
+
+[project.optional-dependencies]
+gp = ["gptide @ git+https://github.com/tide-itrh/gptide.git@40e5a585b5e769e18616cfff215f569d78cdd1a7"]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<9", "ruff", "pyright"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+extend-exclude = ["NOTEBOOKS"]
+
+[tool.pyright]
+include = ["scripts", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+reportMissingTypeStubs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

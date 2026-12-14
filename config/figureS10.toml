@@ -1,0 +1,84 @@
+# Figure 4: version D cycle 513, pass 021, W310 mode 2 (7 May 2023).
+# Paths are relative to this TOML file, or absolute. SWOT must match exactly one file.
+[inputs]
+swot = "/data/SWOT/raw/SWOT_L2_LR_SSH_Unsmoothed_{cycle}_{satpass}_*_PGD0_01.nc"
+# expert = "/path/to/Expert.nc" # required only for legacy version = "L2"
+mooring = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_W310_v3.nc"
+velocity = "/data/SWOT_Cruise/GRL_archive/UV/BB23_W310_VEL_BM_ENU_stacked.nc"
+bathymetry = "/data/Bathymetry/GA_WEL_NWS_250m_DEM.nc"
+# raw_velocity = "/path/to/raw_signature1000.nc" # optional cells 28–33
+
+[swot]
+cycle = "501"
+satpass = "021"
+version = "L2_versionD" # ssha_karin_2 + height_cor_xover; no Expert file
+group = "left"
+area = [122.5, -14.4, 123.2, -13.55]
+time_index = [100] # Version D: along-track index AFTER strict geographic subsetting
+# time_utc = "2023-05-07T09:20:00Z" # Optional explicit override; UTC only.
+
+[mooring]
+name = "W310"
+sensor_east_offset = 0.0 # S245-only sensor alignment is not applied to W310
+
+[transects]
+longitude = 122.8370658081835 # supplied -0.01 and +0.01 cancel
+latitude = -14.13718816307405 # supplied -0.01 and +0.01 cancel
+origin_distance = 7500.0 # projected metres
+origin_bearing = 65.0 # compass degrees
+origin_dx = 500.0 # projected x spacing, NOT along-line spacing
+distance = 50000.0
+bearing = 335 # origin_bearing + 270 degrees
+dx = 250.0
+speed = 1.90 # m/s, travel-time mapping (cell 11)
+
+[filter]
+period = 14400.0 # seconds; four-hour high-pass
+dt = 60.0 # assumed sampling interval in seconds
+order = 8
+
+[nonhydrostatic]
+# W310 mode-2 settings from NOTEBOOKS/compare_swot_mooring_ssh_grl.ipynb, cell 21.
+speed = 1.5 # m/s; independent of travel-time speed, as in cell 21
+rotation = 35.0 # degrees added to complex velocity angle
+depth_limit = -12.0 # positive-up metres; label slice(None, depth_limit)
+nsmooth = 5 # depth-only boxcar, zero-padded boundaries
+gravity = 9.81
+
+[momentum]
+enabled = false # exploratory cells 34–37; not used in the main figure
+# Optional momentum settings retained from notebook cell 34; disabled by default.
+speed = 0.85
+rotation = 35.0
+depth = -12.0
+dz = 2.0
+gravity = 9.81
+
+[raw_velocity]
+enabled = false # requires inputs.raw_velocity
+cutoff = 300.0
+band_periods = [1800.0, 150.0]
+dt = 3.0
+range = 230.0
+order = 8
+
+[plot]
+xlims = [122.60, 123.15]
+ylims = [-14.3, -13.6] # NW of the moorings (large)
+ssha_limits = [-0.3, 0.3]
+bathy_contours = [100, 200, 300, 400, 500]
+hydro_offset = -0.1 # supplied z_offset
+hydro_increment = 0.025
+nonhydro_offset = -0.05
+nonhydro_increment = 0.035
+
+[plot.sites]
+S245 = [123.03041737634493, -14.230653066337094]
+W310 = [122.8370658081835, -14.13718816307405]
+N280 = [123.02928797854348, -14.052341197573492]
+
+[output]
+directory = "../FIGURES/revision1"
+dpi = 150
+show = false
+diagnostics = false

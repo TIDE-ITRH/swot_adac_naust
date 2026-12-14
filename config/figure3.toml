@@ -1,0 +1,85 @@
+# Version D case: cycle 504, pass 021, S245 (28 April 2023).
+# Paths are relative to this TOML file, or absolute. SWOT must match exactly one file.
+[inputs]
+swot = "/data/SWOT/raw/SWOT_L2_LR_SSH_Unsmoothed_{cycle}_{satpass}_*_PGD0_01.nc"
+# expert = "/path/to/Expert.nc" # required only for legacy version = "L2"
+mooring = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_S245_v3.nc"
+velocity = "/data/SWOT_Cruise/GRL_archive/UV/BB23_S245_VEL_BM_ENU_stacked.nc"
+bathymetry = "/data/Bathymetry/GA_WEL_NWS_250m_DEM.nc"
+# raw_velocity = "/path/to/raw_signature1000.nc" # optional cells 28–33
+
+[swot]
+cycle = "504"
+satpass = "021"
+version = "L2_versionD" # ssha_karin_2 + height_cor_xover; no Expert file
+group = "left"
+area = [122.5, -14.4, 123.2, -13.55]
+time_index = [100] # Version D: along-track index AFTER strict geographic subsetting
+# time_utc = "2023-04-28T00:00:00Z" # Optional explicit override; UTC only.
+
+[mooring]
+name = "S245"
+sensor_east_offset = 200.0 # metres east; set 0 to disable eta_b time alignment
+# Timestamp shift = offset / (transects.speed * sin(origin_bearing - 90)).
+# Current settings shift eta_b earlier by 257.13 seconds.
+
+[transects]
+longitude = 123.03041737634493
+latitude = -14.230653066337094
+origin_distance = 7500.0 # projected metres
+origin_bearing = 45.0 # compass degrees
+origin_dx = 750.0 # projected x spacing, NOT along-line spacing
+distance = 20000.0
+bearing = 315.0
+dx = 250.0
+speed = 1.1 # m/s, travel-time mapping (cell 11)
+
+[filter]
+period = 14400.0 # seconds; four-hour high-pass
+dt = 60.0 # assumed sampling interval in seconds
+order = 8
+
+[nonhydrostatic]
+speed = 1.1 # m/s; independent of travel-time speed, as in cell 21
+rotation = 55.0 # degrees added to complex velocity angle
+depth_limit = -10.0 # positive-up metres; label slice(None, depth_limit)
+nsmooth = 5 # depth-only boxcar, zero-padded boundaries
+gravity = 9.81
+
+[momentum]
+enabled = false # exploratory cells 34–37; not used in the main figure
+# These DIFFER from the earlier active settings, exactly as in cell 34.
+speed = 0.85
+rotation = 35.0
+depth = -12.0
+dz = 2.0
+gravity = 9.81
+
+[raw_velocity]
+enabled = false # requires inputs.raw_velocity
+cutoff = 300.0
+band_periods = [1800.0, 150.0]
+dt = 3.0
+range = 230.0
+order = 8
+
+[plot]
+xlims = [122.8, 123.15]
+ylims = [-14.3, -14.00]
+ssha_limits = [-0.3, 0.3]
+bathy_contours = [100, 200, 300, 400, 500]
+hydro_offset = -0.12
+hydro_increment = 0.025
+nonhydro_offset = -0.05
+nonhydro_increment = 0.035
+
+[plot.sites]
+S245 = [123.03041737634493, -14.230653066337094]
+W310 = [122.8370658081835, -14.13718816307405]
+N280 = [123.02928797854348, -14.052341197573492]
+
+[output]
+directory = "../FIGURES/revision1"
+dpi = 150
+show = false
+diagnostics = false
