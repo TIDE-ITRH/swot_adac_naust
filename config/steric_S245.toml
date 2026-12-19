@@ -1,0 +1,39 @@
+# Replace input path with the stacked S245 asset. All paths are TOML-relative.
+[inputs]
+temperature = "../data/raw/stacked_temperature_S245.nc"
+
+[site]
+name = "S245"
+# longitude and latitude may be supplied if scalar lon_nom/lat_nom are absent.
+
+[window]
+start = "2023-04-22 00:00:00"
+end = "2023-05-31 23:59:00"
+
+[reader]
+variable = "Temperature"
+# These are explicit assumptions for missing metadata; conflicting units fail.
+temperature_units = "degree_Celsius"
+depth_units = "m"
+depth_positive = "up"
+
+[physics]
+z_bot = -254.0
+z_top = 0.0
+rho0 = 1024.0
+salinity = 34.6
+reference_pressure = 0.0
+alpha = -2e-4
+eos = "gsw.pot_rho_t_exact"
+density_nan_policy = "rho0_before_mean"
+temperature_fill = "linear_depth_extrapolate"
+sign_convention = "v4_positive_density_anomaly_integral"
+
+[diagnostics]
+enabled = true
+
+[output]
+netcdf = "../data/processed/mooring_steric_ssh_S245_v4.nc"
+manifest = "../outputs/steric_S245/run.json"
+figures = "../outputs/steric_S245"
+overwrite = false

@@ -1,5 +1,10 @@
 # SWOT–mooring SSH comparison
 
+The scripts are now CLI wrappers around the installed `swot_moorings` package.
+See [module usage and migration notes](../docs/swot_mooring_modules.md) for
+imports, reader contracts and the new JSON run manifests. The scientific and
+notebook provenance notes below continue to apply.
+
 `config/figure3.toml` now uses the cycle 504 L2 version D Unsmoothed granule.
 Set `[swot]` `cycle` and `satpass` to select another granule. `inputs.swot`
 substitutes `{cycle}` and `{satpass}` as three-digit numbers and uses a wildcard
@@ -18,14 +23,18 @@ uv sync
 uv run python scripts/compare_swot_mooring_ssh_grl.py config/figure3.toml
 ```
 
-For `[mooring] name = "S245"`, `sensor_east_offset = 200.0` aligns `eta_b`
-from the sensor 200 m east with the mooring. The eastward wave speed is
-`transects.speed * sin(origin_bearing - 90 degrees)`. Sensor timestamps shift
-by `sensor_east_offset / eastward_speed` seconds: about -257.13 s (earlier) for 45 degrees
-and 1.1 m/s. Detiding and filtering precede alignment on the full record, then
-linear interpolation returns `eta_b` to the original time grid before windowing.
-Unsupported edges become NaN; other variables and moorings are unchanged.
-Set the offset to zero to disable alignment. Zero eastward speed raises an error.
+Figure 3 explicitly enables `[alignment]` for the S245/L245 bottom sensor pair.
+The supplied coordinates are projected into EPSG:32751; separation projected
+onto bearing 135 degrees at 1.1 m/s gives a 188.507714 s arrival delay.
+L245 timestamps shift backwards by that delay. These parameters are independent
+of transect geometry and other wave-speed settings. Figure 4 disables alignment.
+Detiding/filtering precede alignment, then linear interpolation returns `eta_b`
+to the S245 grid before windowing. Unsupported edges become NaN. Original native
+sensor times are retained as auxiliary coordinates. See [wave alignment](../docs/wave_alignment.md).
+
+Individual plot-only `hydrostatic_offset`, `bottom_pressure_offset` and
+`steric_offset` (metres) fall back to `pressure_offset`. The steric offset is
+added after negating steric height; calculated total sea level is unchanged.
 
 Use `--help` for CLI usage. Configuration contains the geographic subset, input
 files, swath group/product level, time index, wave speeds, transect geometry,
@@ -42,6 +51,26 @@ to `outputs/compare_swot_mooring/`; repeat runs replace matching figure files.
 `output.show = false` uses a noninteractive backend. Disable `output.diagnostics`
 to save only the two comparison figures. Raw inputs are opened read-only.
 
+With `inputs.temperature` configured and `output.diagnostics = true`, the workflow
+also writes `acceleration_terms_<start>_<end>_highpass.png`. Its three panels show
+(a) the three depth-integrated nonhydrostatic pressure-head terms and their sum
+in metres, (b) prepared vertical velocity in m/s, and (c) the summed vertical
+acceleration `dw/dt - u_rotated/c * dw/dt + w * dw/dz` in m/s² before depth
+integration. Panels (b) and (c) overlay black temperature contours on the native
+temperature time/depth grid; no extra temperature interpolation or velocity
+smoothing is applied. Depth is positive upward and timestamps are UTC.
+
+`config/figure3.toml` includes the S245 temperature input and
+`[plot.nonhydrostatic_diagnostics]` settings for figure size, depth/colour limits,
+temperature variable and isotherm levels. The temperature depth dimension is
+inferred from its two-dimensional field, or specified with `temperature_depth`.
+The default velocity palette is `PuOr`, matching the combined mooring plot;
+summed acceleration uses `RdBu` with limits ±0.001 m/s². Other comparison configs
+can enable this figure by adding `inputs.temperature`; without that input their
+existing diagnostics remain available. Disabling diagnostics avoids loading the
+temperature file. This is a new diagnostic arrangement; the calculation retains
+the signs, rotation, wave speed and depth selection of source cells 22 and 24.
+
 The optional `[momentum]` workflow reproduces the exploratory momentum estimate.
 Its defaults (0.85 m/s, 35 degrees, -12 m) deliberately retain cell 34's active
 values, which differ from the main mode-1 comparison. Review these before enabling
@@ -53,8 +82,10 @@ is supplied. The notebook does not define that input filename.
 
 Source: `NOTEBOOKS/compare_swot_mooring_ssh_grl.ipynb` at repository revision
 `2780449`. Cell numbers are 1-based JSON positions, including non-code cells.
-The original notebook is unchanged. Reusable functions live at the top of this
-standalone script as explicitly requested, rather than in `src/ocean_analysis/`.
+The original notebook is unchanged. Reusable functions now live in
+`src/swot_moorings/`; complete analyses live in `workflows/`. The
+[module extraction map](../docs/swot_mooring_provenance.md) records destinations
+for the original script function names below.
 
 | Source cells | Script functions / behavior |
 | --- | --- |
@@ -227,7 +258,8 @@ isotropic kernel.
 ### Extraction map and documented fixes
 
 Source revision: `2780449`; cell references are 1-based JSON positions.
-Reusable functions remain at the top of the requested standalone script.
+Reusable functions now live in `src/swot_moorings/`, with orchestration in
+`workflows/`; the table retains original script names for notebook provenance.
 
 | Source cells | Script behavior |
 | --- | --- |
@@ -239,7 +271,7 @@ Reusable functions remain at the top of the requested standalone script.
 | 10 | `filter_mooring`, `load_mooring`, `plot_mooring_filt`, mooring layout in `make_figure` |
 | 13 | Combined map/layout in `make_figure`, PNG writing in `run` |
 
-Butterworth filtering and Expert interpolation reuse the previous script's
+Butterworth filtering and Expert interpolation reuse package
 helpers, originally extracted from `NOTEBOOKS/utils.py` lines 100–119 and
 132–190. The unused unfiltered `plot_mooring` alternative is omitted; the
 active filtered workflow is retained. Cell 14's array display and empty cells
@@ -266,3 +298,45 @@ all product branches. Run `uv run --extra gp pytest` to include the optional GP
 test; a core installation skips it. Archived observations have not been run.
 
 Source notebook SHA-256: `bac999c0afba290ea68e6355834217df9e79db6b1641da8308953405fb7fbe31`.
+
+## Local FES harmonic extraction
+
+`uv run python scripts/extract_fes.py --help` describes extraction from local
+gridded FES NetCDF files using pyTMD v3. Supply explicit files, a model label,
+and paired longitude/latitude lists. Outputs contain harmonic amplitudes and
+Greenwich phase lags, not predicted tide time series. See the
+[FES usage and scientific contract](../docs/swot_mooring_plan.md#dependencies-exclusions-and-unresolved-evidence).
+
+## Steric and sea-level generation (Phase 2)
+
+```sh
+uv run python scripts/calc_steric_height_moorings.py config/steric_S245.toml
+uv run python scripts/calc_sealevel_mooring.py config/sealevel_S245.toml
+```
+
+Configure actual input paths first. Paths are TOML-relative, and generation
+requires scalar nominal site coordinates and explicit units or documented missing-
+metadata assumptions. Sea-level generation accepts precomputed tides or local
+FES model files with an explicit minor-inference policy. Existing outputs require
+`output.overwrite = true`; raw data and input aliases are always protected.
+See the [Phase 2 implementation and validation](../docs/swot_mooring_plan.md#implemented-workflows-and-validation)
+for output schemas, provenance, scientific assumptions and unresolved archive checks.
+
+For an interactive, step-by-step demonstration, open
+[`workflows/calc_sealevel_mooring.ipynb`](../workflows/calc_sealevel_mooring.ipynb).
+It uses both steric and sea-level TOML configurations to demonstrate the full
+temperature-to-sea-level calculation, with an option to load existing steric
+height. Results remain in memory until the optional export cell is enabled.
+
+The Figure 3/4 comparison now adds **SWOT-like η** to panel (b): total η
+(including the nonhydrostatic contribution when present) averaged with a centred
+boxcar of duration `500 / transects.speed` seconds. This uses the same wave speed
+as the SWOT distance-to-time mapping, not the separate bottom-sensor alignment
+speed. At 1.05 and 0.85 m/s the windows are 476.190476 and 588.235294 seconds.
+The reusable `swot_moorings.filtering.swot_like_eta` requires uniform time spacing,
+uses fractional endpoint-bin weights to preserve the exact window duration and
+has no phase shift. Samples represent constant values over centred time bins.
+Windows overlapping missing data or extending beyond the available record are
+NaN; they are not padded or renormalised. This is a 500 m boxcar approximation,
+not a full satellite response model. The original total η remains in panel (b),
+and the component curves and display offsets are unchanged.

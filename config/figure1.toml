@@ -58,10 +58,10 @@ temperature_variable = "Temperature"
 temperature_levels = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
 site_order = ["W310", "N280", "S245"]
 projection_center = [123.0, -14.0]
-sigma_position = [0.22, 0.53, 0.33, 0.37]
+sigma_position = [0.22, 0.56, 0.24, 0.40]
 annotation_position = [122.52, -14.37]
 locator = true
-locator_position = [0.1, 0.65, 0.25, 0.25]
+locator_position = [0.085, 0.72, 0.16, 0.24]
 coastlines = true # Cartopy may download Natural Earth assets; set false offline
 coastline_resolution = "50m"
 

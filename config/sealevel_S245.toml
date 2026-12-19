@@ -1,0 +1,57 @@
+# Replace observational paths; S245/L245 association is unverified.
+[inputs]
+steric = "../data/processed/mooring_steric_ssh_S245_v4.nc"
+bottom_pressure = "../data/raw/RBRquartz_L245_213897.nc"
+atmosphere = "../data/raw/Australia_Prelude_09-08-2023_0503.csv"
+tide = "../data/interim/fes_S245_timeseries.nc"
+
+[site]
+name = "S245"
+bottom_pressure_source_site = "L245"
+bottom_pressure_instrument_serial = "213897"
+association_status = "unverified"
+
+[window]
+start = "2023-04-22 00:00:00"
+end = "2023-06-01 00:00:00"
+
+[bottom_pressure]
+variable = "BPR_Pressure"
+units = "dbar" # assumption only if absent from file
+stride = 16
+frequency = "60s"
+
+[atmosphere]
+header = 2
+time_column = "UTC"
+variable = "BarometricPressure/mbar_10min_Mean"
+units = "mbar"
+
+[physics]
+rho0 = 1024.0
+gravity = 9.81
+demean = "aligned_skipna"
+pressure_nan_policy = "preserve"
+
+# For an unidentified legacy v4 product only, explicitly add:
+# [steric]
+# sign_convention = "v4_positive_density_anomaly_integral"
+
+[tides]
+mode = "precomputed"
+variable = "z_tide"
+# Alternatively remove inputs.tide and use mode="fes" with all required files:
+# model = "FES2022-local-release"
+# model_files = ["/path/to/fes2022/m2_fes2022.nc", ...]
+# minor = true  # explicit; insufficient constituents fail
+# method = "linear"
+# delta_file = "/path/to/merged_deltat.data" # optional, default installed table
+
+[diagnostics]
+enabled = true
+
+[output]
+netcdf = "../data/processed/mooring_sealevel_S245_v3.nc"
+manifest = "../outputs/sealevel_S245/run.json"
+figures = "../outputs/sealevel_S245"
+overwrite = false

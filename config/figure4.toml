@@ -5,6 +5,7 @@ swot = "/data/SWOT/raw/SWOT_L2_LR_SSH_Unsmoothed_{cycle}_{satpass}_*_PGD0_01.nc"
 # expert = "/path/to/Expert.nc" # required only for legacy version = "L2"
 mooring = "/data/SWOT_Cruise/GRL_archive/eta/mooring_sealevel_W310_v3.nc"
 velocity = "/data/SWOT_Cruise/GRL_archive/UV/BB23_W310_VEL_BM_ENU_stacked.nc"
+temperature = "/data/SWOT_Cruise/GRL_archive/TS/BB23_W310_stacked_TSP.nc"
 bathymetry = "/data/Bathymetry/GA_WEL_NWS_250m_DEM.nc"
 # raw_velocity = "/path/to/raw_signature1000.nc" # optional cells 28–33
 
@@ -19,14 +20,16 @@ time_index = [100] # Version D: along-track index AFTER strict geographic subset
 
 [mooring]
 name = "W310"
-sensor_east_offset = 0.0 # S245-only sensor alignment is not applied to W310
+
+[alignment]
+enabled = false # W310 is not the S245/L245 station pair
 
 [transects]
 longitude = 122.8370658081835 # supplied -0.01 and +0.01 cancel
 latitude = -14.13718816307405 # supplied -0.01 and +0.01 cancel
-origin_distance = 7500.0 # projected metres
+origin_distance = 2500 #7500.0 # projected metres
 origin_bearing = 35.0 # compass degrees
-origin_dx = 500.0 # projected x spacing, NOT along-line spacing
+origin_dx = 250.0 # projected x spacing, NOT along-line spacing
 distance = 25000.0
 bearing = 305.0 # origin_bearing + 270 degrees
 dx = 250.0
@@ -63,14 +66,29 @@ range = 230.0
 order = 8
 
 [plot]
+comparison_figsize = [12, 5] # map spans stacked SWOT/total and component panels
+panel_b_ylim = [-0.11, 0.11] # metres; SWOT and total eta; omit for autoscaling
+panel_c_ylim = [-0.11, 0.11] # metres; component terms including display offsets
 xlims = [122.60, 123.15]
 ylims = [-14.3, -13.8] # NW of the moorings (large)
 ssha_limits = [-0.3, 0.3]
 bathy_contours = [100, 200, 300, 400, 500]
-hydro_offset = -0.1 # supplied z_offset
-hydro_increment = 0.025
-nonhydro_offset = -0.05
-nonhydro_increment = 0.035
+hydro_offset = 0 #-0.1 # supplied z_offset
+hydro_increment = 0 #0.025
+nonhydro_offset = -0.15 #-0.05
+nonhydro_increment = 0 #0.035
+pressure_offset = 0 # fallback for individual display offsets (metres)
+hydrostatic_offset = 0
+bottom_pressure_offset = 0
+steric_offset = 0 # added to the displayed negative steric height
+
+[plot.nonhydrostatic_diagnostics]
+figsize = [10, 7]
+temperature_variable = "Temperature"
+temperature_levels = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+depth_limits = [-310, 0]
+w_limits = [-0.1, 0.1] # m/s; prepared velocity, no additional smoothing
+acceleration_limits = [-0.001, 0.001] # m/s²; sum before depth integration
 
 [plot.sites]
 S245 = [123.03041737634493, -14.230653066337094]
@@ -81,4 +99,4 @@ N280 = [123.02928797854348, -14.052341197573492]
 directory = "../FIGURES/revision1"
 dpi = 150
 show = false
-diagnostics = false
+diagnostics = true
